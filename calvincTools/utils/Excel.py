@@ -518,7 +518,7 @@ class cExcelFile(Workbook):
         required_columns: List[str]|None = None,      # these are model field names, not spreadsheet column names - they are mapped to spreadsheet column names via SprdsheetFlds
         progress_interval: int = 100,
         progress_callback:Callable[[int, int], None]|None = None,
-        validation_callback: Callable[[Dict[str, Any]], None]|None = None,
+        validation_callback: Callable[[Dict[str, Any]], bool]|None = None,
         batch_size: int = 1000,
         dry_run: bool = False,
         ) -> List[svfromws_errorRecord]:
@@ -589,7 +589,7 @@ class cExcelFile(Workbook):
         required_columns: List[str]|None = None,      # these are model field names, not spreadsheet column names - they are mapped to spreadsheet column names via SprdsheetFlds
         progress_interval: int = 100,
         progress_callback: Callable[[int, int], None]|None = None,
-        validation_callback: Callable[[Dict[str, Any]], None]|None = None,
+        validation_callback: Callable[[Dict[str, Any]], bool]|None = None,
         ) -> tuple[List[Dict[str, Any]], List[svfromws_errorRecord]]:
       # key will be the SprdsheetName, value is a SprdsheetFldDescriptor
         """Process the imported spreadsheet data and save it to the database.
