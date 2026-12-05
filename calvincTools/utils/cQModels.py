@@ -20,81 +20,81 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
 
-class cDictModel(QAbstractTableModel):
-    """ A model for displaying a dictionary in a table format.
-    """
-    def __init__(self, data:Dict[str, Any], parent=None):
-        """
-        Initialize the model with a dictionary.
+# class cDictModel(QAbstractTableModel):
+#     """ A model for displaying a dictionary in a table format.
+#     """
+#     def __init__(self, data:Dict[str, Any], parent=None):
+#         """
+#         Initialize the model with a dictionary.
         
-        Args:
-            data (Dict[str, Any]): Dictionary to model.
-            parent (QWidget, optional): Parent widget. Defaults to None.
-        """
-        super().__init__(parent)
-        self._data = data
-        self._keys = list(data.keys())
+#         Args:
+#             data (Dict[str, Any]): Dictionary to model.
+#             parent (QWidget, optional): Parent widget. Defaults to None.
+#         """
+#         super().__init__(parent)
+#         self._data = data
+#         self._keys = list(data.keys())
 
-    def rowCount(self, parent=None):
-        """Return the number of rows in the model."""
-        return len(self._data)
+#     def rowCount(self, parent=None):
+#         """Return the number of rows in the model."""
+#         return len(self._data)
 
-    def columnCount(self, parent=None):
-        """Return the number of columns in the model (Key and Value)."""
-        return 2  # One for the key and one for the value
+#     def columnCount(self, parent=None):
+#         """Return the number of columns in the model (Key and Value)."""
+#         return 2  # One for the key and one for the value
 
-    def data(self, index, role:int=Qt.ItemDataRole.DisplayRole):
-        """Return the data for a given cell."""
-        if not index.isValid() or role != Qt.ItemDataRole.DisplayRole:
-            return None
+#     def data(self, index, role:int=Qt.ItemDataRole.DisplayRole):
+#         """Return the data for a given cell."""
+#         if not index.isValid() or role != Qt.ItemDataRole.DisplayRole:
+#             return None
 
-        row = index.row()
-        col = index.column()
+#         row = index.row()
+#         col = index.column()
 
-        key = self._keys[row]
-        if col == 0:  # Key column
-            return key
-        elif col == 1:  # Value column
-            return self._data[key]
-        return None
+#         key = self._keys[row]
+#         if col == 0:  # Key column
+#             return key
+#         elif col == 1:  # Value column
+#             return self._data[key]
+#         return None
 
-    def headerData(self, section, orientation, role:int=Qt.ItemDataRole.DisplayRole):
-        """Return the header labels for rows or columns."""
-        if role != Qt.ItemDataRole.DisplayRole:
-            return None
+#     def headerData(self, section, orientation, role:int=Qt.ItemDataRole.DisplayRole):
+#         """Return the header labels for rows or columns."""
+#         if role != Qt.ItemDataRole.DisplayRole:
+#             return None
 
-        if orientation == Qt.Orientation.Horizontal:
-            return ["Key", "Value"][section]  # Column headers
-        elif orientation == Qt.Orientation.Vertical:
-            return str(section + 1)  # Row numbers
-        return None
+#         if orientation == Qt.Orientation.Horizontal:
+#             return ["Key", "Value"][section]  # Column headers
+#         elif orientation == Qt.Orientation.Vertical:
+#             return str(section + 1)  # Row numbers
+#         return None
 
-    def setData(self, index, value, role:int=Qt.ItemDataRole.EditRole):
-        """Set the data for a given cell."""
-        if not index.isValid() or role != Qt.ItemDataRole.EditRole:
-            return False
+#     def setData(self, index, value, role:int=Qt.ItemDataRole.EditRole):
+#         """Set the data for a given cell."""
+#         if not index.isValid() or role != Qt.ItemDataRole.EditRole:
+#             return False
 
-        row = index.row()
-        col = index.column()
-        key = self._keys[row]
+#         row = index.row()
+#         col = index.column()
+#         key = self._keys[row]
 
-        if col == 1:  # Only allow editing the value column
-            self._data[key] = value
-            self.dataChanged.emit(index, index, [role])
-            return True
+#         if col == 1:  # Only allow editing the value column
+#             self._data[key] = value
+#             self.dataChanged.emit(index, index, [role])
+#             return True
 
-        return False
+#         return False
 
-    def flags(self, index):
-        """Set flags for each cell."""
-        if not index.isValid():
-            return Qt.ItemFlag.NoItemFlags
+#     def flags(self, index):
+#         """Set flags for each cell."""
+#         if not index.isValid():
+#             return Qt.ItemFlag.NoItemFlags
 
-        flags = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled
-        if index.column() == 1:  # Only value column is editable
-            flags |= Qt.ItemFlag.ItemIsEditable
+#         flags = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled
+#         if index.column() == 1:  # Only value column is editable
+#             flags |= Qt.ItemFlag.ItemIsEditable
 
-        return flags
+#         return flags
 
 class SQLAlchemyTableModel(QAbstractTableModel):
     """A Qt table model backed by SQLAlchemy ORM.
