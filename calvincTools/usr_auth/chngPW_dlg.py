@@ -1,14 +1,16 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QLabel, QLineEdit, QDialogButtonBox, QVBoxLayout, QMessageBox,
+    QDialog, QLabel, QLineEdit, QCheckBox, QDialogButtonBox, QVBoxLayout, QMessageBox,
 )
 
 from calvincTools.database import get_cMenu_sessionmaker, Repository
 from calvincTools.utils.forms import cQFmFldWidg
 
 from .pwegg import change_password, verify_password
+from calvincTools.usr_auth.decorators import active_user_required
 
 
+@active_user_required
 class chngPW_dlg(QDialog):
 
     def __init__(self, parent = None):   # parent:QWidget = None
@@ -33,6 +35,16 @@ class chngPW_dlg(QDialog):
         self.pw_new_confirm = cQFmFldWidg(widgType=QLineEdit, lblText=self.tr('Confirm New Password'), parent=self)
         self.pw_new_confirm.signalFldChanged.connect(self.check_pwnew_confirm)   # check if new PW and confirm match whenever confirm PW is changed
         # self.pw_new_confirm.setEchoMode(QLineEdit.EchoMode.Password)
+
+        from . import current_user
+        cUsr = current_user()
+        assert cUsr is not None and cUsr.is_authenticated, "User must be logged in to access this view."
+        if cUsr.is_superuser: # or cUsr.has_permission('usr_auth.change_password_optional'):
+            self.pw_optional = cQFmFldWidg(widgType=QCheckBox, lblText=self.tr('Password Optional'), lblChkBxYesNo={True: "PW OPT", False: ""}, parent=self)
+            self.pw_optional.signalFldChanged.connect(self.pwoptional_changed)   # enable OK button only when all PW info is given and valid
+        else:
+            self.pw_optional = None
+        # add pw_optional to layout if a superuser
         
         self.dlgButtons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel,
@@ -47,6 +59,8 @@ class chngPW_dlg(QDialog):
         layoutMine.addWidget(self.pw_old)
         layoutMine.addWidget(self.pw_new)
         layoutMine.addWidget(self.pw_new_confirm)
+        if self.pw_optional:
+            layoutMine.addWidget(self.pw_optional)
         layoutMine.addWidget(self.dlgButtons)
 
         self.setLayout(layoutMine)
@@ -71,7 +85,7 @@ class chngPW_dlg(QDialog):
 
             newPW = self.pw_new.text()
             newPW_confirm = self.pw_new_confirm.text()
-            if newPW != newPW_confirm:
+            if newPW != newPW_confirm:  # not is_newpw_eq_confirm()
                 QMessageBox.critical(self, self.tr('Error'), self.tr('New password and confirmation do not match.'))
                 return None
             else:
@@ -92,12 +106,26 @@ class chngPW_dlg(QDialog):
     def enableOKButton(self):
         if not self.dlgButtons:
             return
-        all_pwInfo_given = all([
-            self.pw_old.text() != '' or not self.required_oldPW == True,   # if old PW is required, it must be given; if not required, it's ok to be empty
-            self.pw_new.text() != '',
-            self.pw_new_confirm.text() != '',
-            self.is_newpw_eq_confirm() == True,
-        ])
+        oldPW = self.pw_old.text()
+        newPW = self.pw_new.text()
+        newPW_confirm = self.pw_new_confirm.text()
+        PWopt = self.pw_optional.Value() if self.pw_optional else self.usrRec.password_optional     # type: ignore
+
+        all_pwInfo_given = False
+        if self.required_oldPW and not self.pw_old.text():
+            all_pwInfo_given = False
+        else:
+            if self.pw_optional:
+                if self.pw_new.text() != '' or self.pw_new_confirm.text() != '':
+                    all_pwInfo_given = self.is_newpw_eq_confirm() or False
+                else:
+                    all_pwInfo_given = True
+                # endif new passwords given and match
+            else:
+                all_pwInfo_given = self.is_newpw_eq_confirm() or False
+            # endif pw_optional check
+        # end of all_pwInfo_given logic
+        
         self.dlgButtons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(all_pwInfo_given)
     # enableOKButton
 
@@ -106,5 +134,13 @@ class chngPW_dlg(QDialog):
             QMessageBox.warning(self, self.tr('Warning'), self.tr('New password and confirmation do not match.'))
         self.enableOKButton()
     # check_pwnew_confirm
+    
+    def pwoptional_changed(self):
+        self.enableOKButton()
+    # pwoptional_changed
+# chngPW_dlg
+    def end_of_class(self):
+        """ place this after the all methods and comments in the class, to avoid accidentally leaving out a method or comment when copying/pasting or refactoring code"""
+        pass
     
     

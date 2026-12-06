@@ -133,9 +133,9 @@ class User(UserBase):
         verdict = verify_password(self.password_hash, password)
         return verdict
 
-    def has_permission(self, permission_name: str) -> bool:
+    def has_permission(self, permission_name: str, superuser_has_permission: bool = True) -> bool:
         """Check if the user has a specific permission."""
-        if self.is_superuser:
+        if self.is_superuser and superuser_has_permission:
             return True  # Superusers have all permissions
         permissions_list = self.permissions.lower().split(',') if self.permissions else []
         return permission_name.lower() in permissions_list
