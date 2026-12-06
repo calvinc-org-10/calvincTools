@@ -6,7 +6,7 @@ from PySide6.QtCore import (Qt, QObject, Signal, )
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QWidget, 
     QLabel, QLineEdit, QTextEdit,
-    QPushButton,
+    QPushButton, QCheckBox,
     )
 
 from sqlalchemy.orm import Session, sessionmaker
@@ -70,19 +70,25 @@ class LoginForm(cSRFSingleRecordForm):
         return layouts
     
     def defineFields(self):
+        from calvincTools import calvincTools
+        dev_mode = getattr(calvincTools().app_config, 'DEV_MODE', False)
+        loginBtn_row = 8 if dev_mode else 6
+
         flds = [
             cQFormFieldDef(
                 name='versioninfo',
                 field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
                 label=' ',
-                position=(0, 0, 1, 2),
+                label_alignment=Qt.AlignmentFlag.AlignCenter,
+                position=(0, 0, 1, 3),
                 widget_type=QLabel,
             ),
             cQFormFieldDef(
                 name='loginmsg',
                 field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
                 label=' ',
-                position=(1, 0),
+                label_alignment=Qt.AlignmentFlag.AlignLeft,
+                position=(1, 0, 1, 3),
                 widget_type=QLabel,
             ),
             cQFormFieldDef(
@@ -101,7 +107,7 @@ class LoginForm(cSRFSingleRecordForm):
                 name='login', 
                 field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
                 label='Login', 
-                position=(5,0),
+                position=(loginBtn_row,0),
                 widget_type=QPushButton,
                 on_change=self._on_login_clicked
             ),
@@ -109,18 +115,49 @@ class LoginForm(cSRFSingleRecordForm):
                 name='greeting',
                 field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
                 label=' ',
-                position=(7,0),
+                position=(loginBtn_row + 1,0),
                 widget_type=QLabel,
             ),
             cQFormFieldDef(
                 name='appnews',
                 field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
                 label=' ',
-                position=(1, 1, 7, 1),
+                position=(1, 2, loginBtn_row + 2, 1),
                 widget_type=QTextEdit,
                 readonly=True,
             ),
+            ###################################
+            # showPW toggle
+            cQFormFieldDef(
+                name='showPW',
+                field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
+                label='Show Password',  # this will be blanked out later, so only the icon shows
+                position=(3, 1),
+                widget_type=QPushButton,
+                on_change=self._on_show_pw_toggled
+            ),
         ]
+        
+        if dev_mode:
+            flds.extend([
+                # devLogin toggle (for development purposes, if needed)
+                cQFormFieldDef(
+                    name='devLogin',
+                    field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
+                    label='Dev Login', 
+                    position=(4, 0),
+                    widget_type=QPushButton,
+                    on_change=self._on_dev_login_clicked
+                ),
+                # show dflt PW label (for development purposes, if needed)
+                cQFormFieldDef(
+                    name='dfltPW',
+                    field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
+                    label=f'Default Password = {getattr(calvincTools().app_config, "NEWUSER_DEFAULT_PW", "N/A")}', 
+                    position=(5, 0),
+                    widget_type=QLabel,
+                ),
+            ])
         
         return flds
 
@@ -143,12 +180,22 @@ class LoginForm(cSRFSingleRecordForm):
             widg = loginmsgfld.widget
             widg.setStyleSheet("color: red;")  # type: ignore
         
+        # set show password toggle to unchecked by default
+        showpwfld = self._formWidgets.get('showPW')
+        if showpwfld is not None:
+            widg = showpwfld.widget
+            widg.setCheckable(True)  # type: ignore
+            widg.setChecked(False)  # type: ignore
+            # show the icon, not the text
+            widg.setText('')    # type: ignore  # hide the text, only show the icon   
+            
         # set password field to Password mode
         pwfld = self._formWidgets.get('password')
         if pwfld is not None:
             widg = pwfld.widget
-            widg.setEchoMode(QLineEdit.EchoMode.Password)   # type: ignore
             widg.setPlaceholderText('Enter your password')  # type: ignore
+        # use the show password toggle to determine the echo mode of the password field
+        self._on_show_pw_toggled()  # type: ignore
         
         # set appnews background transparent and remove border to make it look more like a label than an edit box
         appnewsfld = self._formWidgets.get('appnews')
@@ -193,6 +240,29 @@ class LoginForm(cSRFSingleRecordForm):
         except FileNotFoundError:
             self._formWidgets.get('appnews').set_value("No news available.")  # type: ignore
         return 
+
+    # def _on_show_pw_toggled(self, checked: bool):
+    def _on_show_pw_toggled(self):
+        """Handle show password toggle."""
+        import qtawesome        
+        _iconlib = qtawesome.icon
+
+        checked: bool = False
+        showPWfld = self._formWidgets.get('showPW')
+        if showPWfld is not None:
+            spwWidg = showPWfld.widget
+            checked = spwWidg.isChecked()  # type: ignore
+        self._set_pwfld_EchoMode(QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password)  # type: ignore
+        eyestate = "ph.eye-slash" if checked else "ph.eye-light"
+        spwWidg.setIcon(_iconlib(eyestate))  # type: ignore     # later, do existence check
+        
+    
+    def _set_pwfld_EchoMode(self, echo_mode: QLineEdit.EchoMode):
+        """Set the echo mode of the password field."""
+        pwfld = self._formWidgets.get('password')
+        if pwfld is not None:
+            pwwidg = pwfld.widget
+            pwwidg.setEchoMode(echo_mode)  # type: ignore
     
     def _on_login_clicked(self):
         """Handle login button click event."""
@@ -217,6 +287,18 @@ class LoginForm(cSRFSingleRecordForm):
             return
         self.try_again()
     # on_login_clicked
+    
+    def _on_dev_login_clicked(self):
+        """Handle developer login toggle."""
+        import app_secrets
+        dev_usr = getattr(app_secrets, 'DEV_USR', '')
+        dev_psw = getattr(app_secrets, 'DEV_PSW', '')
+
+        self._formWidgets.get('username').set_value(dev_usr)  # type: ignore
+        self._formWidgets.get('password').set_value(dev_psw)  # type: ignore
+        
+        self._formWidgets.get('login').widget.click()  # type: ignore
+    # _on_dev_login_toggled
     
     def try_again(self):
         generic_fail_msg = "Login failed. Please check your username and password and try again."
