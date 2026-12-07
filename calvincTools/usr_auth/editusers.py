@@ -47,7 +47,7 @@ class userEditFmRecord(cSRFRecordList_Record):
         self._ORMmodel = loadUsermodel().User
         self._primary_key = get_primary_key_column(self._ORMmodel)
         super().__init__(record, parent)
-        
+    
     def defineFields(self) -> List[cQFormFieldDef] | None:
         flds = [
             cQFormFieldDef(name="id", label="|", label_alignment = Qt.AlignmentFlag.AlignRight, 
@@ -66,11 +66,11 @@ class userEditFmRecord(cSRFRecordList_Record):
                 widget_type=QLineEdit,
                 position=(0, 4), minimum_width=175, ),
             cQFormFieldDef(name="password_optional", label="|", widget_type=QCheckBox,
-                lblChkBxYesNo={True: "PW-OPT", False: ""},
+                lblChkBxYesNo={True: "PW OPT", False: ""},
                 position=(0, 5),),
             cQFormFieldDef(name="password_hash", label=" ", widget_type=QLabel, invisible=True,),  # hidden field to store PW hash, not editable
             cQFormFieldDef(name="password_btn", field_type=cQFormFieldDef.cQFormFieldType.INTERNAL,
-                label="Change\nPW", widget_type=QPushButton,
+                label="\nPW", widget_type=QPushButton,
                 on_change = self.change_password,  # type: ignore
                 position=(0, 6),),
             cQFormFieldDef(name="active_status", label="|", widget_type=QCheckBox,
@@ -93,14 +93,30 @@ class userEditFmRecord(cSRFRecordList_Record):
         return flds
     # defineFields
 
+    def fillFormFromcurrRec(self):
+        super().fillFormFromcurrRec()
+        self.set_pwBtn_wording()  # update button text based on current record's password hash
+        
+    def set_pwBtn_wording(self):
+        text = "Change\nPW" if self.currRec().password_hash else "Set\nPW"  # type: ignore
+        self._formWidgets.get('password_btn').widget.setText(text)  # type: ignore
+    # set_pwBtn_wording
+        
     def change_password(self):
         # # for security, changing PW requires entering new PW in a dialog
         chngPW_dlg = loadchgPWDlg().chngPW_dlg
         dlg = chngPW_dlg()
         id = self.currRec().id  # type: ignore
         dlg.exec_chg_PW(id, require_oldPW=False)  # type: ignore
-    # change_password
         
+        self.fillFormFromcurrRec()  # refresh form to reflect new password status
+    # change_password
+    
+# userEditFmRecord
+    def end_of_class(self):
+        """ place this after the all methods and comments in the class, to avoid accidentally leaving out a method or comment when copying/pasting or refactoring code"""
+        pass    
+
 class userEditFm(cSRFRecordList):
     _ssnmaker = get_cMenu_sessionmaker()
     _recordClass = userEditFmRecord
