@@ -108,6 +108,7 @@ class userEditFmRecord(cSRFRecordList_Record):
         dlg = chngPW_dlg()
         id = self.currRec().id  # type: ignore
         dlg.exec_chg_PW(id, require_oldPW=False)  # type: ignore
+        
         self.fillFormFromcurrRec()  # refresh form to reflect new password status
     # change_password
     

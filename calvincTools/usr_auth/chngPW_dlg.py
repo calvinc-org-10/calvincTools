@@ -85,12 +85,23 @@ class chngPW_dlg(QDialog):
 
             newPW = self.pw_new.text()
             newPW_confirm = self.pw_new_confirm.text()
-            if newPW != newPW_confirm:  # not is_newpw_eq_confirm()
+            writeChanges = False
+            PWmatch = self.is_newpw_eq_confirm()
+            if PWmatch is False:
                 QMessageBox.critical(self, self.tr('Error'), self.tr('New password and confirmation do not match.'))
                 return None
-            else:
+            elif PWmatch is True:
                 # change PW logic should be implemented here
                 self.usrRec.set_password(newPW)
+                writeChanges = True
+            # if PWmatch check
+            
+            PWopt = self.pw_optional.Value() if self.pw_optional else self.usrRec.password_optional     # type: ignore
+            if self.pw_optional and PWopt != self.usrRec.password_optional:
+                self.usrRec.password_optional = PWopt           # type: ignore
+                writeChanges = True
+            
+            if writeChanges:
                 Repository(get_cMenu_sessionmaker(), self._ORMmodel).update(self.usrRec)
         else:
             return None
