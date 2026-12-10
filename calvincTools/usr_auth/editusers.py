@@ -23,7 +23,6 @@ class loaddfltNewPW:
     
     def __init__(self) -> None:
         from calvincTools import calvincTools
-        from calvincTools.models import cParameters
 
         app_config = getattr(calvincTools(), 'app_config', None)
         _parmKey = "NEWUSER_DEFAULT_PW"
@@ -171,6 +170,10 @@ class userEditFm(cSRFRecordList):
         _dfltNewPW = loaddfltNewPW()._dfltNewPW  # load default PW from database
         rec.set_password(_dfltNewPW)  # set default password for new users
         return rec
+# userEditFm
+    def end_of_class(self):
+        """ place this after the all methods and comments in the class, to avoid accidentally leaving out a method or comment when copying/pasting or refactoring code"""
+        pass
 
 @superuser_required
 # mebbe later create a permission specifically for user management and require that instead of superuser status, but for now I'll just require superuser status since that's easier and will work for testing - I can always change it to a specific permission later when I have that available if I decide that's more appropriate
@@ -198,3 +201,8 @@ class editUsersForm(cSRFMultiRecordWrapper):
         layouts.fixed_top.addWidget(PWhint, 0, 0)
         
         return layouts
+# editUsersForm
+    def end_of_class(self):
+        """ place this after the all methods and comments in the class, to avoid accidentally leaving out a method or comment when copying/pasting or refactoring code"""
+        pass
+

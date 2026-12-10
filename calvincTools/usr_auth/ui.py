@@ -358,3 +358,7 @@ class LoginForm(cSRFSingleRecordForm):
                 return True
             return verify_password(usrRec.password_hash,  password)
         return False
+# LoginForm
+    def end_of_class(self):
+        """ place this after the all methods and comments in the class, to avoid accidentally leaving out a method or comment when copying/pasting or refactoring code"""
+        pass
